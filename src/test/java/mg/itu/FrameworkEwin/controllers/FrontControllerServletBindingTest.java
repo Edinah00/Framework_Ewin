@@ -1,9 +1,12 @@
 package mg.itu.FrameworkEwin.controllers;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.lang.reflect.Method;
 import java.util.Map;
+
+import mg.itu.FrameworkEwin.models.ModelAndView;
 
 import org.junit.jupiter.api.Test;
 
@@ -37,5 +40,13 @@ class FrontControllerServletBindingTest {
         assertEquals("Alice", person.getNom());
         assertEquals("alice@example.com", person.getMail());
         assertEquals(32, person.getAge());
+    }
+
+    @Test
+    void shouldCreateEmptyModelMapWhenNoAttributesAreSet() {
+        ModelAndView mv = new ModelAndView();
+
+        assertNotNull(mv.getDonnéeÀafficher());
+        assertEquals(0, mv.getDonnéeÀafficher().size());
     }
 }

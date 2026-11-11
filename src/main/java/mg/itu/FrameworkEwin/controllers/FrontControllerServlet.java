@@ -60,6 +60,11 @@ public class FrontControllerServlet extends HttpServlet {
 
         // Ne pas écrire d'HTML global ici : on renvoie soit JSON (REST), soit on forward vers JSP
         Map<URLMethod, Mapping> routes = (Map<URLMethod, Mapping>) getServletContext().getAttribute("MapURL");
+        Map<Class<?>, Object> controllerInstances = (Map<Class<?>, Object>) getServletContext()
+                .getAttribute(mg.itu.FrameworkEwin.listeners.FrontControllerInitListener.CONTROLLER_INSTANCES_ATTRIBUTE);
+        if (controllerInstances == null) {
+            controllerInstances = (Map<Class<?>, Object>) getServletContext().getAttribute("controllers");
+        }
         String methodHttp = request.getMethod();
 
         URLMethod key = new URLMethod(urlRelative, methodHttp);
@@ -69,7 +74,10 @@ public class FrontControllerServlet extends HttpServlet {
         if (mapping != null) {
             try {
                 Class<?> clazz = Class.forName(mapping.getClassName());
-                Object controller = clazz.getDeclaredConstructor().newInstance();
+                Object controller = controllerInstances != null ? controllerInstances.get(clazz) : null;
+                if (controller == null) {
+                    throw new ServletException("Contrôleur non initialisé : " + clazz.getName());
+                }
                 String methodName = mapping.getMethodeName();
 
                 Method method = null;
@@ -115,9 +123,10 @@ public class FrontControllerServlet extends HttpServlet {
                     String viewName = modelAndView.getViewName();
                     Map<String, Object> modelData = modelAndView.getDonnéeÀafficher();
 
-                    
-                    for (Map.Entry<String, Object> entry : modelData.entrySet()) {
-                        request.setAttribute(entry.getKey(), entry.getValue());
+                    if (modelData != null) {
+                        for (Map.Entry<String, Object> entry : modelData.entrySet()) {
+                            request.setAttribute(entry.getKey(), entry.getValue());
+                        }
                     }
                     if (method.isAnnotationPresent(RestAPI.class)) {
                         response.setContentType("application/json");
