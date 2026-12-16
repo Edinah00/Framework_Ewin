@@ -60,6 +60,15 @@ public class FrontControllerServlet extends HttpServlet {
 
         // Ne pas écrire d'HTML global ici : on renvoie soit JSON (REST), soit on forward vers JSP
         Map<URLMethod, Mapping> routes = (Map<URLMethod, Mapping>) getServletContext().getAttribute("MapURL");
+        if (routes == null) {
+            response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Routes non initialisées");
+            return;
+        }
+        Map<Class<?>, Object> controllerInstances = (Map<Class<?>, Object>) getServletContext()
+                .getAttribute(mg.itu.FrameworkEwin.listeners.FrontControllerInitListener.CONTROLLER_INSTANCES_ATTRIBUTE);
+        if (controllerInstances == null) {
+            controllerInstances = (Map<Class<?>, Object>) getServletContext().getAttribute("controllers");
+        }
         String methodHttp = request.getMethod();
 
         URLMethod key = new URLMethod(urlRelative, methodHttp);
@@ -69,7 +78,10 @@ public class FrontControllerServlet extends HttpServlet {
         if (mapping != null) {
             try {
                 Class<?> clazz = Class.forName(mapping.getClassName());
-                Object controller = clazz.getDeclaredConstructor().newInstance();
+                Object controller = controllerInstances != null ? controllerInstances.get(clazz) : null;
+                if (controller == null) {
+                    throw new ServletException("Contrôleur non initialisé : " + clazz.getName());
+                }
                 String methodName = mapping.getMethodeName();
 
                 Method method = null;
@@ -113,11 +125,20 @@ public class FrontControllerServlet extends HttpServlet {
                 if (result instanceof ModelAndView) {
                     ModelAndView modelAndView = (ModelAndView) result;
                     String viewName = modelAndView.getViewName();
+
+                        if (viewName.startsWith("redirect:")) {
+                            String path = viewName.substring("redirect:".length());
+                            response.sendRedirect(request.getContextPath() + path);
+                            return;
+                        }
+
+// Sinon, traiter viewName comme une vue JSP
                     Map<String, Object> modelData = modelAndView.getDonnéeÀafficher();
 
-                    
-                    for (Map.Entry<String, Object> entry : modelData.entrySet()) {
-                        request.setAttribute(entry.getKey(), entry.getValue());
+                    if (modelData != null) {
+                        for (Map.Entry<String, Object> entry : modelData.entrySet()) {
+                            request.setAttribute(entry.getKey(), entry.getValue());
+                        }
                     }
                     if (method.isAnnotationPresent(RestAPI.class)) {
                         response.setContentType("application/json");
@@ -362,7 +383,7 @@ private String checkAccess(Method method, HttpServletRequest request) {
     }
     HttpSession http = request.getSession(false);
     if (http == null || http.getAttribute(initParam("auth-session-key", "userId")) == null) {
-        return "Access denied";
+        return "Authentication required";
     }
     if (auth.roles().length == 0) {
         return null;

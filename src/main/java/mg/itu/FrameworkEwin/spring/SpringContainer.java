@@ -13,5 +13,12 @@ public class SpringContainer {
 
     public static <T> T getBean(Class<T> clazz) {
         return context.getBean(clazz);
-    }
+    }public static boolean isInitialized() {
+    return context != null;
+}
+
+public static void autowire(Object bean) {
+    context.getAutowireCapableBeanFactory().autowireBean(bean);
+}
+
 }

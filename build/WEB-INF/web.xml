@@ -36,6 +36,15 @@
     </error-page>
 
     <!-- Paramètres globaux -->
+    <!-- Valeurs attendues dans la session HTTP par @Auth. -->
+    <context-param>
+        <param-name>auth-session-key</param-name>
+        <param-value>userId</param-value>
+    </context-param>
+    <context-param>
+        <param-name>role-session-key</param-name>
+        <param-value>role</param-value>
+    </context-param>
     <context-param>
         <param-name>applicationName</param-name>
         <param-value>MonProjetMVC</param-value>
