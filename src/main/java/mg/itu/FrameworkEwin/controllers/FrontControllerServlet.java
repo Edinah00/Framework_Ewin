@@ -60,6 +60,10 @@ public class FrontControllerServlet extends HttpServlet {
 
         // Ne pas écrire d'HTML global ici : on renvoie soit JSON (REST), soit on forward vers JSP
         Map<URLMethod, Mapping> routes = (Map<URLMethod, Mapping>) getServletContext().getAttribute("MapURL");
+        if (routes == null) {
+            response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Routes non initialisées");
+            return;
+        }
         Map<Class<?>, Object> controllerInstances = (Map<Class<?>, Object>) getServletContext()
                 .getAttribute(mg.itu.FrameworkEwin.listeners.FrontControllerInitListener.CONTROLLER_INSTANCES_ATTRIBUTE);
         if (controllerInstances == null) {
@@ -379,7 +383,7 @@ private String checkAccess(Method method, HttpServletRequest request) {
     }
     HttpSession http = request.getSession(false);
     if (http == null || http.getAttribute(initParam("auth-session-key", "userId")) == null) {
-        return "Access denied";
+        return "Authentication required";
     }
     if (auth.roles().length == 0) {
         return null;
