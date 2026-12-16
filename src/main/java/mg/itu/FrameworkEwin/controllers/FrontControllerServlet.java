@@ -121,6 +121,14 @@ public class FrontControllerServlet extends HttpServlet {
                 if (result instanceof ModelAndView) {
                     ModelAndView modelAndView = (ModelAndView) result;
                     String viewName = modelAndView.getViewName();
+
+                        if (viewName.startsWith("redirect:")) {
+                            String path = viewName.substring("redirect:".length());
+                            response.sendRedirect(request.getContextPath() + path);
+                            return;
+                        }
+
+// Sinon, traiter viewName comme une vue JSP
                     Map<String, Object> modelData = modelAndView.getDonnéeÀafficher();
 
                     if (modelData != null) {

@@ -20,12 +20,15 @@ public class FrontControllerInitListener implements ServletContextListener {
 
     public static Map<Class<?>, Object> createControllerInstances(List<String> controllerClassNames) {
         Map<Class<?>, Object> controllerInstances = new LinkedHashMap<>();
-
+        
         for (String controllerClassName : controllerClassNames) {
             try {
                 Class<?> controllerClass = Class.forName(controllerClassName);
                 Object controllerInstance = controllerClass.getDeclaredConstructor().newInstance();
-                controllerInstances.put(controllerClass, controllerInstance);
+            if (SpringContainer.isInitialized()) {
+                SpringContainer.autowire(controllerInstance);
+            }
+            controllerInstances.put(controllerClass, controllerInstance);
             } catch (ReflectiveOperationException e) {
                 throw new RuntimeException(
                         "Echec de l'initialisation du Framework Ewin : impossible d'instancier le contrôleur \""
